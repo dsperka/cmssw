@@ -15,9 +15,25 @@
 #   threads=N              default 8
 import FWCore.ParameterSet.Config as cms
 
-from Configuration.Eras.Era_Phase2C26I13M9_cff import Phase2C26I13M9
+# ---- command line options ----
+from FWCore.ParameterSet.VarParsing import VarParsing
+options = VarParsing('analysis')
+options.register('timing', 'alpaka', VarParsing.multiplicity.singleton, VarParsing.varType.string,
+                 'legacy: TrackExtenderWithMTD with refit; alpaka: TrackExtenderWithMTDPortable (no refit)')
+options.register('aging', 1000, VarParsing.multiplicity.singleton, VarParsing.varType.int,
+                 'detector aging of the input digis in fb-1 (0: none). The Phase-2 RelVals are digitized with 1000')
+options.register('threads', 8, VarParsing.multiplicity.singleton, VarParsing.varType.int, 'number of threads')
+options.register('output', 'mtdValidation_DQMIO.root', VarParsing.multiplicity.singleton, VarParsing.varType.string,
+                 'DQMIO output file (outputFile would get a _numEventN suffix)')
+options.parseArguments()
+if options.timing not in ('legacy', 'alpaka'):
+    raise ValueError('timing must be legacy or alpaka, not %s' % options.timing)
 
-process = cms.Process('RERECO',Phase2C26I13M9)
+from Configuration.Eras.Era_Phase2C26I13M9_cff import Phase2C26I13M9
+from Configuration.ProcessModifiers.trackExtenderWithMTDPortable_cff import trackExtenderWithMTDPortable
+
+# timing=alpaka: TrackExtenderWithMTDPortable in place of TrackExtenderWithMTD (process modifier)
+process = cms.Process('RERECO', Phase2C26I13M9, *([trackExtenderWithMTDPortable] if options.timing == 'alpaka' else []))
 
 # import of standard configurations
 process.load('Configuration.StandardSequences.Services_cff')
@@ -156,17 +172,6 @@ process.mtdValidTruthTask = cms.Task(process.tpClusterProducer, process.quickTra
                                      process.trackingParticleRecoTrackAsssociation)
 process.validation_step.associate(process.mtdValidTruthTask)
 
-# ---- command line options ----
-from FWCore.ParameterSet.VarParsing import VarParsing
-options = VarParsing('analysis')
-options.register('timing', 'alpaka', VarParsing.multiplicity.singleton, VarParsing.varType.string,
-                 'legacy: TrackExtenderWithMTD with refit; alpaka: TrackExtenderWithMTDPortable (no refit)')
-options.register('aging', 1000, VarParsing.multiplicity.singleton, VarParsing.varType.int,
-                 'detector aging of the input digis in fb-1 (0: none). The Phase-2 RelVals are digitized with 1000')
-options.register('threads', 8, VarParsing.multiplicity.singleton, VarParsing.varType.int, 'number of threads')
-options.register('output', 'mtdValidation_DQMIO.root', VarParsing.multiplicity.singleton, VarParsing.varType.string,
-                 'DQMIO output file (outputFile would get a _numEventN suffix)')
-options.parseArguments()
 
 process.source.fileNames = options.inputFiles
 process.maxEvents.input = options.maxEvents
@@ -180,8 +185,3 @@ if options.aging:
     import SLHCUpgradeSimulations.Configuration.aging as _aging
     process = getattr(_aging, 'customise_aging_%d' % options.aging)(process)
 
-if options.timing == 'alpaka':
-    from RecoMTD.TrackExtender.customizeTrackExtenderWithMTDPortable import customizeTrackExtenderWithMTDPortable
-    process = customizeTrackExtenderWithMTDPortable(process)
-elif options.timing != 'legacy':
-    raise ValueError('timing must be legacy or alpaka, not %s' % options.timing)
