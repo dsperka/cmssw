@@ -1,8 +1,0 @@
-<use name="alpaka"/>
-<use name="eigen"/>
-<use name="DataFormats/SoATemplate"/>
-<export>
-  <use name="alpaka"/>
-  <use name="eigen"/>
-  <use name="DataFormats/SoATemplate"/>
-</export>
