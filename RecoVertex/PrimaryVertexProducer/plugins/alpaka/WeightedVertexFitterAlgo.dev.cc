@@ -16,7 +16,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                   const reco::TrackForVertexDeviceCollection::ConstView tracks,
                                   reco::VertexDeviceCollection::View vertices,
                                   reco::TransientVertexCollection::View transientVertices,
-                                  BeamSpotPOD const* beamSpot,
+                                  const BeamSpotForFit beamSpot,
                                   bool useBeamSpotConstraint) const {
 #ifdef DEBUG_RECOVERTEX_PRIMARYVERTEXPRODUCER_FITTERALGO
       if (once_per_block(acc)) {
@@ -48,12 +48,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       float bsx = 0.;
       float bsy = 0.;
       if (useBeamSpotConstraint) {
-        bserrx = beamSpot->beamWidthX < precisionsq ? 1. / (precisionsq)
-                                                    : 1. / (beamSpot->beamWidthX * beamSpot->beamWidthX);
-        bserry = beamSpot->beamWidthY < precisionsq ? 1. / (precisionsq)
-                                                    : 1. / (beamSpot->beamWidthY * beamSpot->beamWidthY);
-        bsx = beamSpot->x;
-        bsy = beamSpot->y;
+        bserrx = beamSpot.beamWidthX < precisionsq ? 1. / (precisionsq)
+                                                   : 1. / (beamSpot.beamWidthX * beamSpot.beamWidthX);
+        bserry = beamSpot.beamWidthY < precisionsq ? 1. / (precisionsq)
+                                                   : 1. / (beamSpot.beamWidthY * beamSpot.beamWidthY);
+        bsx = beamSpot.x;
+        bsy = beamSpot.y;
         corr_x = 1.0;
       }
 #ifdef DEBUG_RECOVERTEX_PRIMARYVERTEXPRODUCER_FITTERALGO
@@ -391,7 +391,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                      reco::VertexDeviceCollection& deviceVertex,
                                      reco::TransientVertexCollection& transientVertex,
                                      reco::VertexTrackDeviceCollection& vertexTracks,
-                                     const BeamSpotDevice& deviceBeamSpot,
+                                     const BeamSpotForFit& beamSpot,
                                      const bool useBeamSpotConstraint) {
     const int nVertexToFit =
         1024;  // Right now it executes for all 1024 vertex, even if vertex collection is empty (in which case the kernel passes)
@@ -403,7 +403,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                         deviceTrack.view(),
                         deviceVertex.view(),
                         transientVertex.view(),
-                        deviceBeamSpot.data(),
+                        beamSpot,
                         useBeamSpotConstraint);
     alpaka::exec<Acc1D>(queue,
                         make_workdiv<Acc1D>(1, threadsPerBlock),

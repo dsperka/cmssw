@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "DataFormats/BeamSpot/interface/BeamSpot.h"
-#include "DataFormats/BeamSpot/interface/alpaka/BeamSpotDevice.h"
 #include "DataFormats/TrackReco/interface/Track.h"
 #include "DataFormats/TrackReco/interface/TrackFwd.h"
 #include "DataFormats/VertexSoA/interface/TrackForVertexHostCollection.h"
@@ -70,7 +69,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
   /**
    * This class does vertexing by
-   * - consuming a set of reco::Track and the reco::BeamSpot
+   * - consuming a set of reco::Track and the reco::BeamSpot (also used, by value, for the beam spot constraint)
    * - converting the selected tracks, sorted in z at the beam line, to the TrackForVertexSoA on the host
    *   (an internal buffer, not an event product) and moving it to the device
    * - clusterizing them into track clusters
@@ -85,7 +84,6 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           trackToken_(consumes(config.getParameter<edm::InputTag>("TrackLabel"))),
           hostBeamSpotToken_(consumes(config.getParameter<edm::InputTag>("BeamSpotLabel"))),
           filterParams_(config.getParameter<edm::ParameterSet>("TkFilterParameters")) {
-      beamSpotToken_ = consumes(config.getParameter<edm::InputTag>("BeamSpotDeviceLabel"));
       devicePutToken_ = produces();
       tracksInBlocksPutToken_ = produces();
       vertexTracksPutToken_ = produces();
@@ -122,7 +120,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       // Asynchronous copy to the device; no copy at all on the CPU backends
       const reco::TrackForVertexDeviceCollection inputtracks =
           cms::alpakatools::moveToDeviceAsync(iEvent.queue(), std::move(hostTracks));
-      const BeamSpotDevice& beamSpot = iEvent.get(beamSpotToken_);
+      // The beam spot for the fit with the beam spot constraint, in single precision as in BeamSpotPOD
+      const ::reco::BeamSpot& hostBeamSpot = iEvent.get(hostBeamSpotToken_);
+      const BeamSpotForFit beamSpot{.x = float(hostBeamSpot.x0()),
+                                    .y = float(hostBeamSpot.y0()),
+                                    .beamWidthX = float(hostBeamSpot.BeamWidthX()),
+                                    .beamWidthY = float(hostBeamSpot.BeamWidthY())};
       int32_t nBlocks = nT > blockSize_ ? int32_t((nT - 1) / ((1. - blockOverlap_) * blockSize_))
                                         : 1;  // If all fit within a block, no need to split
       // Now the device collections we still need
@@ -196,7 +199,6 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       edm::ParameterSetDescription desc;
       desc.add<edm::InputTag>("TrackLabel");
       desc.add<edm::InputTag>("BeamSpotLabel");
-      desc.add<edm::InputTag>("BeamSpotDeviceLabel");
       desc.add<double>("blockOverlap");
       desc.add<int32_t>("blockSize");
       edm::ParameterSetDescription psd0;
@@ -248,7 +250,6 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
     const edm::EDGetTokenT<::reco::TrackCollection> trackToken_;
     const edm::EDGetTokenT<::reco::BeamSpot> hostBeamSpotToken_;
     const TrackFilterParametersForVertexing filterParams_;
-    device::EDGetToken<BeamSpotDevice> beamSpotToken_;
     device::EDPutToken<reco::VertexDeviceCollection> devicePutToken_;
     device::EDPutToken<reco::TrackForVertexDeviceCollection> tracksInBlocksPutToken_;
     device::EDPutToken<reco::VertexTrackDeviceCollection> vertexTracksPutToken_;

@@ -1,7 +1,6 @@
 #ifndef RecoVertex_PrimaryVertexProducer_plugins_alpaka_WeightedVertexFitterAlgo_h
 #define RecoVertex_PrimaryVertexProducer_plugins_alpaka_WeightedVertexFitterAlgo_h
 
-#include "DataFormats/BeamSpot/interface/alpaka/BeamSpotDevice.h"
 #include "DataFormats/VertexSoA/interface/alpaka/VertexDeviceCollection.h"
 #include "DataFormats/VertexSoA/interface/alpaka/TrackForVertexDeviceCollection.h"
 #include "DataFormats/VertexSoA/interface/alpaka/VertexTrackDeviceCollection.h"
@@ -9,6 +8,14 @@
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 
 namespace ALPAKA_ACCELERATOR_NAMESPACE {
+
+  // The beam spot quantities used by the fit with the beam spot constraint, passed to the kernel by value
+  struct BeamSpotForFit {
+    float x;
+    float y;
+    float beamWidthX;
+    float beamWidthY;
+  };
 
   struct FitterParameters {
     // In principle a single one, but in case we end up wanting to add more configuration to the fiter
@@ -23,7 +30,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
              reco::VertexDeviceCollection& deviceVertex,
              reco::TransientVertexCollection& transientVertices,
              reco::VertexTrackDeviceCollection& vertexTracks,
-             const BeamSpotDevice& deviceBeamSpot,
+             const BeamSpotForFit& beamSpot,
              const bool useBeamSpotConstraint);
   };
 

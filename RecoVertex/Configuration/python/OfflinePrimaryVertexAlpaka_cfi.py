@@ -1,16 +1,10 @@
 import FWCore.ParameterSet.Config as cms
 from RecoVertex.PrimaryVertexProducer.OfflinePrimaryVertices_cfi import offlinePrimaryVertices as _offlinePrimaryVertices
 
-# Include the beamspot SoA
-pvBeamSpotSoA = cms.EDProducer("BeamSpotDeviceProducer@alpaka",
-    src = cms.InputTag("offlineBeamSpot")
-)
-
 # The vertexing plugin proper configured to match standard algorithm; it selects and converts the reco::Tracks itself
 pvVertexSoA = cms.EDProducer("PrimaryVertexProducerPortable@alpaka",
     TrackLabel = cms.InputTag("generalTracks"),
     BeamSpotLabel = cms.InputTag("offlineBeamSpot"),
-    BeamSpotDeviceLabel = cms.InputTag("pvBeamSpotSoA"),
     # same track selection as the standard producer; vertexSize and d0CutOff are used to compute the track weights
     TkFilterParameters = _offlinePrimaryVertices.TkFilterParameters.clone(
         vertexSize = cms.double(0.006),

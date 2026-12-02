@@ -92,15 +92,10 @@ process = customiseEarlyDelete(process)
 ################################
 
 if args.mode == "Alpaka":
-    process.beamSpotSoA = cms.EDProducer("BeamSpotDeviceProducer@alpaka",
-        src = cms.InputTag("offlineBeamSpot"),
-    )
-
     process.vertexSoA = cms.EDProducer("PrimaryVertexProducerPortable@alpaka",
 		    # the reco::Tracks are selected and converted to the portable format inside the producer
 		    TrackLabel = cms.InputTag("generalTracks"),
 		    BeamSpotLabel = cms.InputTag("offlineBeamSpot"),
-		    BeamSpotDeviceLabel = cms.InputTag("beamSpotSoA"),
 	    # For historical reasons, parameters are set up as in the legacy code of RecoVertex/PrimaryVertexProducer/python/OfflinePrimaryVertices_cfi.py
 	    TkFilterParameters = cms.PSet(
 	        maxNormalizedChi2 = cms.double(10.0),
@@ -140,7 +135,7 @@ if args.mode == "Alpaka":
     		srcTrack  = cms.InputTag("generalTracks")
     )
     process.options.accelerators = [args.backend] 
-    process.vertexing_task = cms.EndPath(process.beamSpotSoA + process.vertexSoA + process.offlinePrimaryVertices)
+    process.vertexing_task = cms.EndPath(process.vertexSoA + process.offlinePrimaryVertices)
     process.schedule = cms.Schedule(process.vertexing_task)
 
 elif args.mode == "Legacy":

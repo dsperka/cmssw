@@ -3,18 +3,14 @@ from RecoVertex.PrimaryVertexProducer.OfflinePrimaryVertices_cfi import offlineP
 
 # Primary vertices with the Alpaka implementation of the deterministic annealing in blocks
 #   generalTracks, offlineBeamSpot -+-> pvVertexSoA       -> unsortedOfflinePrimaryVerticesFromSoA        (collection without beam constraint)
-#   pvBeamSpotSoA ------------------+-> pvVertexSoAWithBS -> unsortedOfflinePrimaryVerticesFromSoAWithBS   (collection with beam constraint)
+#                                   +-> pvVertexSoAWithBS -> unsortedOfflinePrimaryVerticesFromSoAWithBS   (collection with beam constraint)
 #
-# The vertex producers select and convert the reco::Tracks themselves (the track SoA is internal, not an event product).
-
-pvBeamSpotSoA = cms.EDProducer("BeamSpotDeviceProducer@alpaka",
-    src = cms.InputTag("offlineBeamSpot")
-)
+# The vertex producers select and convert the reco::Tracks themselves (the track SoA is internal, not an event product),
+# and take the beam spot for the beam spot constraint from the host reco::BeamSpot.
 
 pvVertexSoA = cms.EDProducer("PrimaryVertexProducerPortable@alpaka",
     TrackLabel = cms.InputTag("generalTracks"),
     BeamSpotLabel = cms.InputTag("offlineBeamSpot"),
-    BeamSpotDeviceLabel = cms.InputTag("pvBeamSpotSoA"),
     # same track selection as the standard producer; vertexSize and d0CutOff are used to compute the track weights
     TkFilterParameters = _offlinePrimaryVertices.TkFilterParameters.clone(
         vertexSize = cms.double(0.006),
